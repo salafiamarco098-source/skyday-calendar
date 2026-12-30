@@ -19,7 +19,7 @@ SkyDay è un'applicazione ibrida (Web & Android) di calendario personale che uni
 
 🚀 Come provarla
 
-• Versione Web (Live Demo):(https://github.io)
+• Versione Web (Live Demo):(https://salafiamarco098-source.github.io/skyday-calendar/)
 • App Android (.APK):(https://github.com)
 
 👨‍💻 Autore
