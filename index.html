@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>skyday AI</title>
+  <meta name="author" content="Marco Salafia">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+    body {
+      background-color: #111827;
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      color: #f9fafb;
+      padding-bottom: 85px;
+      min-height: 100vh;
+      position: relative;
+    }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 24, 39, 0.35);
+    z-index: -1;
+  }
+      .month-hero {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px;
+    border-bottom: 1px solid rgba(251, 146, 60, 0.4);
+    background: rgba(17, 24, 39, 0.25);
+    backdrop-filter: blur(4px);
+  }
+    .hero-top, .hero-bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .hero-bottom { margin-top: 12px; }
+    .nav-btn { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: #fff; width: 36px; height: 36px; border-radius: 50%; font-size: 18px; cursor: pointer; }
+    .month-title { font-size: 24px; font-weight: 800; text-transform: capitalize; text-shadow: 0 2px 6px rgba(0,0,0,0.9); }
+    .upload-btn { background: #ea580c; color: #fff; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; cursor: pointer; border: 1px solid #fb923c; }
+    .calendar-container { padding: 14px 10px; }
+    .weekdays { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 12px; color: #e5e7eb; font-weight: bold; margin-bottom: 8px; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+    .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+      .day-cell {
+    aspect-ratio: 1;
+    background: rgba(17, 24, 39, 0.22);
+    backdrop-filter: blur(2px);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 8px;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    position: relative;
+    border: 1.5px solid rgba(255, 255, 255, 0.35);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    text-shadow: 0 1px 4px #000, 0 0 8px #000;
+  }
+    .day-cell.empty { background: transparent; backdrop-filter: none; border-color: transparent; box-shadow: none; cursor: default; }
+    .day-cell.selected { border: 2px solid #fb923c; background: rgba(234, 88, 12, 0.4); }
+    .day-cell.today { color: #fb923c; font-weight: 900; border-color: #fb923c; }
+    .day-sticker {
+      position: absolute;
+      top: -6px;
+      right: -5px;
+      font-size: 18px;
+      line-height: 1;
+      background: rgba(17, 24, 39, 0.92);
+      border: 1.5px solid #fb923c;
+      border-radius: 50%;
+      padding: 3px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.7);
+      z-index: 5;
+    }
+    .dot { width: 6px; height: 6px; background: #fb923c; border-radius: 50%; position: absolute; bottom: 3px; }
+    .events-sec { padding: 0 16px; margin-top: 10px; }
+    .sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .event-item { background: rgba(31, 41, 55, 0.65); backdrop-filter: blur(6px); padding: 12px; border-radius: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; border-left: 3px solid #ea580c; }
+    .add-manual { background: rgba(55, 65, 81, 0.85); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 6px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; }
+    .copyright-footer { text-align: center; font-size: 11px; color: #d1d5db; padding: 22px 10px 10px; text-shadow: 0 1px 2px rgba(0,0,0,0.9); }
+    .ai-bar { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(17, 24, 39, 0.92); backdrop-filter: blur(10px); padding: 10px 12px; display: flex; gap: 8px; border-top: 1px solid rgba(255,255,255,0.15); z-index: 50; }
+    .ai-input { flex: 1; background: rgba(31, 41, 55, 0.85); border: 1px solid #4b5563; color: #fff; padding: 10px 14px; border-radius: 20px; font-size: 14px; outline: none; }
+    .ai-send { background: linear-gradient(135deg, #ea580c, #f59e0b); color: #fff; border: none; padding: 0 18px; border-radius: 20px; font-weight: bold; cursor: pointer; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(5px); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 200; padding: 20px; }
+    .modal-box { background: #1f2937; border: 1.5px solid #ea580c; border-radius: 16px; padding: 20px; width: 100%; max-width: 340px; text-align: center; color: #fff; }
+    .emoji-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 14px 0; }
+    .emoji-opt { background: #374151; border: 1.5px solid #4b5563; border-radius: 10px; font-size: 24px; padding: 8px 0; cursor: pointer; }
+    .emoji-opt:active { background: #ea580c; border-color: #fff; }
+  </style>
+</head>
+<body>
+  <div id="hero" class="month-hero">
+    <div class="hero-top">
+      <button class="nav-btn" onclick="changeMonth(-1)">&#8249;</button>
+      <div id="month-label" class="month-title">Mese Anno</div>
+      <button class="nav-btn" onclick="changeMonth(1)">&#8250;</button>
+    </div>
+    <div class="hero-bottom">
+      <button onclick="openModal('alarm-modal')" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: #fff; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; cursor: pointer;">⏰ Sveglia</button>
+      <div style="display: flex; gap: 6px; align-items: center;">
+        <button id="del-photo-btn" onclick="removeMonthPhoto()" style="display: none; background: #dc2626; color: #fff; border: 1px solid #f87171; padding: 6px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; cursor: pointer;">🗑️</button>
+        <label class="upload-btn">
+          📷 Foto Mese
+          <input type="file" id="img-input" accept="image/*" style="display: none;" onchange="handleImageUpload(event)">
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="calendar-container">
+    <div class="weekdays"><div>Lun</div><div>Mar</div><div>Mer</div><div>Gio</div><div>Ven</div><div>Sab</div><div>Dom</div></div>
+    <div id="days-grid" class="days-grid"></div>
+  </div>
+
+  <div class="events-sec">
+    <div class="sec-head">
+      <h3 id="selected-date-title" style="font-size: 16px; text-shadow: 0 1px 3px rgba(0,0,0,0.8);">Impegni del giorno</h3>
+      <button class="add-manual" onclick="addManualEvent()">+ Aggiungi</button>
+    </div>
+    <div id="events-list"></div>
+  </div>
+
+  <div class="copyright-footer">
+    © 2026 Marco Salafia • Ideazione e Sviluppo • Tutti i diritti riservati
+  </div>
+
+  <div class="ai-bar">
+    <button onclick="openModal('emoji-modal')" style="background: #374151; border: 1.5px solid #fb923c; color: #fff; padding: 0 12px; border-radius: 20px; font-size: 20px; cursor: pointer;" title="Adesivo Giorno">😊</button>
+    <input type="text" id="ai-prompt" class="ai-input" placeholder="Chiedi all'IA (es. Dentista domani alle 16)...">
+    <button class="ai-send" onclick="askAI()">✨ IA</button>
+  </div>
+
+  <div id="emoji-modal" class="modal-overlay">
+    <div class="modal-box">
+      <h3 style="margin-bottom: 6px; color: #fb923c;">😊 Adesivo del Giorno</h3>
+      <p style="font-size: 12px; color: #9ca3af;">Scegli un'icona da applicare al giorno selezionato</p>
+      <div class="emoji-grid">
+        <button class="emoji-opt" onclick="setDayEmoji('🎂')">🎂</button>
+        <button class="emoji-opt" onclick="setDayEmoji('✈️')">✈️</button>
+        <button class="emoji-opt" onclick="setDayEmoji('❤️')">❤️</button>
+        <button class="emoji-opt" onclick="setDayEmoji('💼')">💼</button>
+        <button class="emoji-opt" onclick="setDayEmoji('🏋️')">🏋️</button>
+        <button class="emoji-opt" onclick="setDayEmoji('🏥')">🏥</button>
+        <button class="emoji-opt" onclick="setDayEmoji('🎉')">🎉</button>
+        <button class="emoji-opt" onclick="setDayEmoji('🍕')">🍕</button>
+        <button class="emoji-opt" onclick="setDayEmoji('🚗')">🚗</button>
+        <button class="emoji-opt" onclick="setDayEmoji('⭐')">⭐</button>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button onclick="setDayEmoji('')" style="flex: 1; background: #dc2626; color: #fff; border: none; padding: 10px; border-radius: 8px; font-weight: bold;">Rimuovi</button>
+        <button onclick="closeModal('emoji-modal')" style="flex: 1; background: #4b5563; color: #fff; border: none; padding: 10px; border-radius: 8px;">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="alarm-modal" class="modal-overlay">
+    <div class="modal-box">
+      <h3 style="margin-bottom: 12px; color: #fb923c;">⏰ Sveglia & Data</h3>
+      <input type="date" id="alarm-date" style="width: 100%; padding: 10px; border-radius: 8px; border: none; font-size: 15px; margin-bottom: 8px; text-align: center;">
+      <input type="time" id="alarm-time" style="width: 100%; padding: 10px; border-radius: 8px; border: none; font-size: 18px; margin-bottom: 8px; text-align: center;">
+      <input type="text" id="alarm-label" placeholder="Messaggio promemoria..." style="width: 100%; padding: 10px; border-radius: 8px; border: none; margin-bottom: 10px;">
+      <label style="display: block; background: #374151; padding: 8px; border-radius: 8px; font-size: 12px; margin-bottom: 8px; cursor: pointer;">
+        🎵 Scegli Suoneria (MP3/Audio)
+        <input type="file" id="ringtone-input" accept="audio/*" style="display: none;" onchange="loadRingtone(event)">
+      </label>
+      <p id="ringtone-name" style="font-size: 11px; color: #9ca3af; margin-bottom: 10px;">Suoneria: Predefinita</p>
+      <div id="alarms-list" style="max-height: 90px; overflow-y: auto; margin-bottom: 10px; font-size: 12px; text-align: left;"></div>
+      <div style="display: flex; gap: 8px;">
+        <button onclick="setAlarm()" style="flex: 1; background: #ea580c; color: #fff; border: none; padding: 10px; border-radius: 8px; font-weight: bold;">Salva Sveglia</button>
+        <button onclick="closeModal('alarm-modal')" style="flex: 1; background: #4b5563; color: #fff; border: none; padding: 10px; border-radius: 8px;">Chiudi</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    let currentDate = new Date();
+    let selectedDateStr = formatDate(new Date());
+    let monthPhotos = JSON.parse(localStorage.getItem('cal_photos')) || {};
+    let eventsDB = JSON.parse(localStorage.getItem('cal_events')) || {};
+    let dayEmojis = JSON.parse(localStorage.getItem('cal_emojis')) || {};
+    const monthNames = ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"];
+
+    function formatDate(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function renderCalendar() {
+      const year = currentDate.getFullYear(), month = currentDate.getMonth();
+      const monthKey = `${year}-${month}`;
+      document.getElementById('month-label').textContent = `${monthNames[month]} ${year}`;
+      document.body.style.backgroundImage = monthPhotos[monthKey] ? `url('${monthPhotos[monthKey]}')` : 'none';
+      document.getElementById('del-photo-btn').style.display = monthPhotos[monthKey] ? 'inline-block' : 'none';
+
+      const grid = document.getElementById('days-grid');
+      grid.innerHTML = '';
+      const firstDay = new Date(year, month, 1).getDay();
+      const startOffset = firstDay === 0 ? 6 : firstDay - 1;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const todayStr = formatDate(new Date());
+
+      for (let i = 0; i < startOffset; i++) grid.innerHTML += `<div class="day-cell empty"></div>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const isSelected = dateStr === selectedDateStr ? 'selected' : '';
+        const isToday = dateStr === todayStr ? 'today' : '';
+        const hasEvents = eventsDB[dateStr] && eventsDB[dateStr].length > 0 ? '<div class="dot"></div>' : '';
+        const sticker = dayEmojis[dateStr] ? `<span class="day-sticker">${dayEmojis[dateStr]}</span>` : '';
+        grid.innerHTML += `<div class="day-cell ${isSelected} ${isToday}" onclick="selectDay('${dateStr}')">${sticker}${d}${hasEvents}</div>`;
+      }
+      renderEvents();
+    }
+
+    function changeMonth(step) { currentDate.setMonth(currentDate.getMonth() + step); renderCalendar(); }
+    function selectDay(dateStr) { selectedDateStr = dateStr; renderCalendar(); }
+
+    function setDayEmoji(emoji) {
+      if (emoji) dayEmojis[selectedDateStr] = emoji;
+      else delete dayEmojis[selectedDateStr];
+      localStorage.setItem('cal_emojis', JSON.stringify(dayEmojis));
+      renderCalendar();
+      closeModal('emoji-modal');
+    }
+
+    function handleImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxW = 900;
+          canvas.width = maxW;
+          canvas.height = img.height * (maxW / img.width);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const monthKey = `${currentDate.getFullYear()}-${currentDate.getMonth()}`;
+          monthPhotos[monthKey] = canvas.toDataURL('image/jpeg', 0.78);
+          localStorage.setItem('cal_photos', JSON.stringify(monthPhotos));
+          renderCalendar();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeMonthPhoto() {
+      const monthKey = `${currentDate.getFullYear()}-${currentDate.getMonth()}`;
+      delete monthPhotos[monthKey];
+      localStorage.setItem('cal_photos', JSON.stringify(monthPhotos));
+      document.getElementById('img-input').value = '';
+      renderCalendar();
+    }
+
+    function renderEvents() {
+      document.getElementById('selected-date-title').textContent = `Impegni del ${selectedDateStr.split('-').reverse().join('/')}`;
+      const list = document.getElementById('events-list');
+      const dayEvents = eventsDB[selectedDateStr] || [];
+      if (!dayEvents.length) {
+        list.innerHTML = `<p style="color:#d1d5db; font-size:13px; text-align:center; margin-top:20px; text-shadow: 0 1px 2px rgba(0,0,0,0.8);">Nessun impegno per questa data.</p>`;
+        return;
+      }
+      list.innerHTML = '';
+      dayEvents.forEach((ev, index) => {
+        list.innerHTML += `<div class="event-item"><span>${ev}</span><button style="background:none; border:none; color:#f87171; font-weight:bold; cursor:pointer;" onclick="deleteEvent(${index})">✕</button></div>`;
+      });
+    }
+
+    function addManualEvent() {
+      const text = prompt("Scrivi il nuovo impegno:");
+      if (text) saveEvent(selectedDateStr, text);
+    }
+
+    function saveEvent(dateStr, text) {
+      if (!eventsDB[dateStr]) eventsDB[dateStr] = [];
+      eventsDB[dateStr].push(text);
+      localStorage.setItem('cal_events', JSON.stringify(eventsDB));
+      renderCalendar();
+    }
+
+    function deleteEvent(index) {
+      eventsDB[selectedDateStr].splice(index, 1);
+      localStorage.setItem('cal_events', JSON.stringify(eventsDB));
+      renderCalendar();
+    }
+
+       function openModal(id) {
+      if (id === 'alarm-modal') {
+        document.getElementById('alarm-date').value = selectedDateStr;
+        renderAlarms();
+      }
+      document.getElementById(id).style.display = 'flex';
+    }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    let alarmsList = JSON.parse(localStorage.getItem('cal_alarms')) || [];
+    let customAudioUrl = null, alarmAudio = new Audio();
+
+    function loadRingtone(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      customAudioUrl = URL.createObjectURL(file);
+      document.getElementById('ringtone-name').textContent = "Suoneria: " + file.name;
+    }
+
+    function playDefaultBeep() {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.connect(ctx.destination);
+      osc.start();
+      setTimeout(() => osc.stop(), 800);
+    }
+
+    function setAlarm() {
+      const dateVal = document.getElementById('alarm-date').value;
+      const timeVal = document.getElementById('alarm-time').value;
+      const labelVal = document.getElementById('alarm-label').value || "Promemoria Calendario";
+      if (!dateVal || !timeVal) { alert("Seleziona sia la data che l'orario!"); return; }
+      if ("Notification" in window && Notification.permission !== "granted") Notification.requestPermission();
+      
+      alarmsList.push({ id: Date.now(), date: dateVal, time: timeVal, label: labelVal, triggered: false });
+      localStorage.setItem('cal_alarms', JSON.stringify(alarmsList));
+      renderAlarms();
+      alert(`Sveglia salvata per il ${dateVal.split('-').reverse().join('/')} alle ${timeVal}!`);
+    }
+
+    function deleteAlarm(id) {
+      alarmsList = alarmsList.filter(a => a.id !== id);
+      localStorage.setItem('cal_alarms', JSON.stringify(alarmsList));
+      renderAlarms();
+    }
+
+    function renderAlarms() {
+      const box = document.getElementById('alarms-list');
+      if (!alarmsList.length) { box.innerHTML = ''; return; }
+      box.innerHTML = alarmsList.map(a => `
+        <div style="display:flex; justify-content:space-between; background:#374151; padding:6px 8px; border-radius:6px; margin-bottom:4px;">
+          <span>📅 ${a.date.split('-').reverse().join('/')} ⏰ ${a.time} - ${a.label}</span>
+          <button onclick="deleteAlarm(${a.id})" style="background:none; border:none; color:#f87171; font-weight:bold; cursor:pointer;">✕</button>
+        </div>
+      `).join('');
+    }
+
+    setInterval(() => {
+      const now = new Date();
+      const todayStr = formatDate(now);
+      const currentHM = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      
+      alarmsList.forEach(alarm => {
+        if (!alarm.triggered && alarm.date === todayStr && alarm.time === currentHM) {
+          alarm.triggered = true;
+          localStorage.setItem('cal_alarms', JSON.stringify(alarmsList));
+          if ("Notification" in window && Notification.permission === "granted") new Notification("⏰ Promemoria", { body: alarm.label });
+          if (customAudioUrl) { alarmAudio.src = customAudioUrl; alarmAudio.loop = true; alarmAudio.play(); }
+          else playDefaultBeep();
+          alert(`⏰ SVEGLIA (${alarm.date.split('-').reverse().join('/')}): ${alarm.label}`);
+          alarmAudio.pause(); alarmAudio.currentTime = 0;
+        }
+      });
+    }, 3000);
+
+    async function askAI() {
+      const input = document.getElementById('ai-prompt');
+      const userText = input.value.trim();
+      if (!userText) return;
+      const btn = document.querySelector('.ai-send');
+      btn.textContent = "⏳..."; btn.disabled = true;
+
+      const promptSistema = `Oggi è ${selectedDateStr}. L'utente dice: "${userText}". Rispondi SOLO con un JSON valido formato: {"data": "YYYY-MM-DD", "impegno": "Descrizione breve con orario"}`;
+
+      try {
+        let aiReply = null;
+        if ('LanguageModel' in window) {
+          const availability = await window.LanguageModel.availability();
+          if (availability !== 'unavailable') {
+            const session = await window.LanguageModel.create({ initialPrompts: [{ role: 'system', content: 'Sei un assistente calendario. Rispondi solo in JSON.' }] });
+            aiReply = await session.prompt(promptSistema);
+            session.destroy();
+          }
+        } else if (window.ai && window.ai.languageModel) {
+          const session = await window.ai.languageModel.create();
+          aiReply = await session.prompt(promptSistema);
+        }
+        if (!aiReply) aiReply = analizzatoreLocaleOffline(userText, selectedDateStr);
+
+        aiReply = aiReply.replace(/```json/g, '').replace(/```/g, '').trim();
+        const parsed = JSON.parse(aiReply);
+
+        saveEvent(parsed.data, "✨ " + parsed.impegno);
+        selectedDateStr = parsed.data;
+        const parts = parsed.data.split('-');
+        currentDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, 1);
+        renderCalendar();
+        input.value = '';
+        alert(`Aggiunto per il ${parts[2]}/${parts[1]}/${parts[0]}: ${parsed.impegno}`);
+      } catch (err) {
+        alert("Prova con: 'Dentista domani alle 16'");
+      } finally {
+        btn.textContent = "✨ IA"; btn.disabled = false;
+      }
+    }
+
+    function analizzatoreLocaleOffline(testo, dataBase) {
+      let d = new Date(dataBase + "T12:00:00");
+      const lower = testo.toLowerCase();
+      if (lower.includes("dopodomani")) d.setDate(d.getDate() + 2);
+      else if (lower.includes("domani")) d.setDate(d.getDate() + 1);
+      const testoPulito = testo.replace(/dopodomani|domani|oggi/gi, "").trim();
+      return JSON.stringify({ data: formatDate(d), impegno: testoPulito || testo });
+    }
+
+    renderCalendar();
+  </script>
+</body>
+</html>
